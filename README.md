@@ -1,21 +1,12 @@
-# LifeOS v2.14.51 — GitHub Pages
+# LifeOS v2.14.52 — GitHub Pages
 
-Public application code, private user data. This repository must never contain the LifeOS master JSON, Shadowing source media, recordings, OAuth credentials, or exported backups.
+Permanent desktop/PWA build for `https://ealihasnain.github.io/lifeos-app/`.
 
-Permanent desktop/PWA address:
+## Shadowing fix
 
-`https://ealihasnain.github.io/lifeos-app/`
+- Uses the same connected `My Drive/LifeOS` root as master sync.
+- Automatically checks `Shadowing/manifest.json` when Shadowing opens.
+- `Load shared library` uses one directly bound click handler and requests permission when necessary.
+- No personal JSON, audio, subtitles or recordings belong in this repository.
 
-## Canonical shared LifeOS root
-
-First connect `My Drive/LifeOS` through Backup & restore. Master sync and Shadowing now use one public shared-root bridge on both GitHub Pages and Android.
-
-In Communication → Shadowing → Library, press **Load shared library**. LifeOS reads:
-
-- `Shadowing/manifest.json`
-- `Shadowing/*.mp3`
-- `Shadowing/*.srt`
-
-User recordings are mirrored under `shadowing_recordings/`. No second folder picker is required when master sync is already connected.
-
-Run `VALIDATE-GITHUB-PAGES-PACKAGE.cmd` before `PUBLISH-LIFEOS-GITHUB-PAGES.cmd`.
+Run `VALIDATE-GITHUB-PAGES-PACKAGE.cmd`, then `PUBLISH-LIFEOS-GITHUB-PAGES.cmd`.
