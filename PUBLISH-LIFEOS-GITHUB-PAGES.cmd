@@ -2,10 +2,10 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 echo ============================================================
-echo LifeOS v2.14.50 - Publish GitHub Pages
+echo LifeOS v2.14.51 - Publish GitHub Pages
 echo ============================================================
 where git >nul 2>nul || (echo ERROR: Git is not installed or not on PATH.& exit /b 1)
-findstr /i /c:"LifeOS-Master-Sync.json" /c:"*.mp3" /c:"Shadowing/" .gitignore >nul || (echo ERROR: .gitignore safety rules are missing.& exit /b 1)
+call VALIDATE-GITHUB-PAGES-PACKAGE.cmd || exit /b 1
 if exist "LifeOS-Master-Sync.json" (echo ERROR: Personal master data exists in the repo folder.& exit /b 1)
 for /r %%F in (*.mp3 *.srt *.webm *.m4a *.wav) do (echo ERROR: Personal media found: %%F& exit /b 1)
 if not exist .git git init || exit /b 1
@@ -19,7 +19,7 @@ git add . || exit /b 1
 git status --short
 git diff --cached --quiet
 if errorlevel 1 (
-  git commit -m "Deploy LifeOS v2.14.50" || exit /b 1
+  git commit -m "Deploy LifeOS v2.14.51" || exit /b 1
 ) else (
   echo INFO: No new commit was required.
 )
