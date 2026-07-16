@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 echo ============================================================
-echo LifeOS v2.14.49 - Publish GitHub Pages
+echo LifeOS v2.14.50 - Publish GitHub Pages
 echo ============================================================
 where git >nul 2>nul || (echo ERROR: Git is not installed or not on PATH.& exit /b 1)
 findstr /i /c:"LifeOS-Master-Sync.json" /c:"*.mp3" /c:"Shadowing/" .gitignore >nul || (echo ERROR: .gitignore safety rules are missing.& exit /b 1)
@@ -19,7 +19,7 @@ git add . || exit /b 1
 git status --short
 git diff --cached --quiet
 if errorlevel 1 (
-  git commit -m "Deploy LifeOS v2.14.49" || exit /b 1
+  git commit -m "Deploy LifeOS v2.14.50" || exit /b 1
 ) else (
   echo INFO: No new commit was required.
 )

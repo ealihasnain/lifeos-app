@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>LifeOS v2.14.49</title>
+<title>LifeOS v2.14.50</title>
 <meta name="theme-color" content="#221c14" />
 <meta name="application-name" content="LifeOS" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18961,6 +18961,16 @@ window.lifeosIdealFilterStatusWidthPercent=125;
       label: "Communication bridge settings",
       key: "lifeos_communication_mpd_srt_bridge_v1",
     },
+    {
+      id: "shadowingAttempts",
+      label: "Shadowing attempts",
+      key: "lifeos_shadowing_attempts_v1",
+    },
+    {
+      id: "shadowingSettings",
+      label: "Shadowing settings",
+      key: "lifeos_shadowing_settings_v1",
+    },
   ];
   function masterStoreIdFromKey(key) {
     return (
@@ -20207,6 +20217,62 @@ window.lifeosIdealFilterStatusWidthPercent=125;
       });
       toast("Folder setup failed: " + ((error && error.message) || error));
     }
+  };
+
+  window.lifeosGetDesktopRootFolderHandle = async function (requestPermission) {
+    if (isNativeAndroid()) return null;
+    return browserFolderHandle(!!requestPermission);
+  };
+  window.lifeosBindDesktopRootFolderHandle = async function (folder) {
+    if (isNativeAndroid())
+      throw new Error("Desktop folder binding is unavailable inside the Android app.");
+    if (!folder || folder.kind !== "directory")
+      throw new Error("Select the LifeOS folder itself.");
+    if (!(await handlePermission(folder, true)))
+      throw new Error("Read and write access to the selected LifeOS folder was not granted.");
+    const masterHandle = await folder.getFileHandle(MASTER_FILE, { create: false });
+    const masterFile = await masterHandle.getFile();
+    if (masterFile.size > MAX_FILE_BYTES)
+      throw new Error("The master sync file exceeds the 30 MB safety limit.");
+    parseMasterPackage(await masterFile.text());
+    await storeHandle(folder, HANDLE_KEY);
+    await storeHandle(masterHandle, HANDLE_FILE_KEY);
+    setFolderStatus({
+      supported: true,
+      ready: true,
+      folderName: folder.name || "LifeOS",
+      platform: "web",
+      checking: false,
+      needsPermission: false,
+    });
+    setMasterFileStatus({
+      supported: true,
+      ready: true,
+      fileName: masterHandle.name || MASTER_FILE,
+      platform: "web",
+      checking: false,
+      needsPermission: false,
+    });
+    setSyncStatus({
+      checking: true,
+      verifying: false,
+      ready: false,
+      error: "",
+      conflict: false,
+      identityMismatch: false,
+      masterMissing: false,
+      needsPairing: false,
+      needsSetup: false,
+      folderName: folder.name || "LifeOS",
+      fileName: masterHandle.name || MASTER_FILE,
+    });
+    const synced = await runMasterSyncCheck("desktop-root-selected");
+    return {
+      ready: true,
+      synced: synced !== false,
+      folderName: folder.name || "LifeOS",
+      fileName: masterHandle.name || MASTER_FILE,
+    };
   };
 
   window.lifeosWriteFolderFile = async function (fileName, content) {
@@ -29548,32 +29614,52 @@ function shadowInitialProgress(dialogId){return {dialogId,attemptsCount:0,bestRa
 function shadowEsc(v){return Comm&&Comm.esc?Comm.esc(String(v??'')):String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 function shadowBasename(p){return String(p||'').replace(/\\/g,'/').split('/').pop()||''}
 function shadowIsNativePlatform(){try{return typeof isNativeAndroid==='function'&&isNativeAndroid()}catch(_){try{return !!(window.Capacitor&&typeof window.Capacitor.getPlatform==='function'&&window.Capacitor.getPlatform()==='android')}catch(__){return false}}}
-async function shadowDesktopRootHandle(allowPicker=false){
+async function shadowHandlePermission(handle,request=false){
+  if(!handle)return false;
+  const options={mode:'readwrite'};
+  try{if(typeof handle.queryPermission==='function'&&await handle.queryPermission(options)==='granted')return true}catch(_){}
+  if(request&&typeof handle.requestPermission==='function'){
+    try{return await handle.requestPermission(options)==='granted'}catch(_){return false}
+  }
+  return false;
+}
+async function shadowStoreDesktopRootHandle(root){
+  await shadowPutMedia(SHADOW_DESKTOP_ROOT_HANDLE_KEY,root);
+}
+async function shadowDesktopRootHandle(allowPermission=false){
   if(shadowIsNativePlatform())return null;
-  if(typeof window.showDirectoryPicker!=='function')throw new Error('Direct folder access requires Microsoft Edge or Google Chrome on desktop.');
-  let root=typeof loadHandle==='function'?await loadHandle(SHADOW_DESKTOP_ROOT_HANDLE_KEY):null;
-  if(root&&typeof handlePermission==='function'&&await handlePermission(root,!!allowPicker))return root;
-  if(!allowPicker)return null;
-  root=await window.showDirectoryPicker({mode:'readwrite',id:'lifeos-shadowing-root'});
-  if(typeof handlePermission==='function'&&!(await handlePermission(root,true)))throw new Error('Read and write access to the selected LifeOS folder was not granted.');
-  if(typeof storeHandle==='function')await storeHandle(root,SHADOW_DESKTOP_ROOT_HANDLE_KEY);
-  try{if(typeof setFolderStatus==='function')setFolderStatus({supported:true,ready:true,folderName:root.name||'LifeOS',platform:'web',checking:false,needsPermission:false})}catch(_){}
-  return root;
+  let root=null;
+  try{
+    if(typeof window.lifeosGetDesktopRootFolderHandle==='function')
+      root=await window.lifeosGetDesktopRootFolderHandle(!!allowPermission);
+  }catch(_){}
+  if(!root){
+    try{root=await shadowGetMedia(SHADOW_DESKTOP_ROOT_HANDLE_KEY)}catch(_){}
+  }
+  if(root&&await shadowHandlePermission(root,!!allowPermission))return root;
+  return null;
+}
+async function shadowBindSelectedDesktopRoot(root){
+  if(!root||root.kind!=='directory')throw new Error('Select the LifeOS folder itself.');
+  if(!(await shadowHandlePermission(root,true)))throw new Error('Read and write access to the selected LifeOS folder was not granted.');
+  await shadowStoreDesktopRootHandle(root);
+  let masterResult=null;
+  if(typeof window.lifeosBindDesktopRootFolderHandle==='function')
+    masterResult=await window.lifeosBindDesktopRootFolderHandle(root);
+  return masterResult;
 }
 async function shadowConnectDesktopFolderAndLoad(){
   if(shadowIsNativePlatform())return loadConnectedShadowingLibrary(false);
   try{
     if(typeof window.showDirectoryPicker!=='function')throw new Error('Direct folder access requires Microsoft Edge or Google Chrome on desktop.');
-    // The picker must be the first awaited operation after the user's click.
-    // IndexedDB reads before this point can consume the transient user activation required by Edge/Chrome.
-    const root=await window.showDirectoryPicker({mode:'readwrite',id:'lifeos-shadowing-root'});
+    const root=await window.showDirectoryPicker({mode:'readwrite',id:'lifeos-root'});
     if(!root)return false;
-    if(typeof handlePermission==='function'&&!(await handlePermission(root,true)))throw new Error('Read and write access to the selected LifeOS folder was not granted.');
-    if(typeof storeHandle==='function')await storeHandle(root,SHADOW_DESKTOP_ROOT_HANDLE_KEY);
-    try{if(typeof setFolderStatus==='function')setFolderStatus({supported:true,ready:true,folderName:root.name||'LifeOS',platform:'web',checking:false,needsPermission:false})}catch(_){}
+    shadowLibraryState={status:'loading',message:'Connecting '+(root.name||'LifeOS')+' and verifying LifeOS-Master-Sync.json…',lastAttemptAt:Date.now()};
+    render();
+    await shadowBindSelectedDesktopRoot(root);
     shadowLibraryState={status:'loading',message:'Reading Shadowing/manifest.json from '+(root.name||'LifeOS')+'…',lastAttemptAt:Date.now()};
     render();
-    return await loadConnectedShadowingLibrary(false);
+    return await loadConnectedShadowingLibrary(false,root);
   }catch(error){
     if(error&&error.name==='AbortError'){
       shadowLibraryState={status:'idle',message:'Folder selection cancelled. No data was changed.',lastAttemptAt:Date.now()};
@@ -29586,8 +29672,8 @@ async function shadowConnectDesktopFolderAndLoad(){
   }
 }
 window.shadowConnectDesktopFolderAndLoad=shadowConnectDesktopFolderAndLoad;
-async function shadowReadDesktopFolderBlob(relativePath,allowPermission=false){
-  const root=await shadowDesktopRootHandle(!!allowPermission);
+async function shadowReadDesktopFolderBlob(relativePath,rootOverride=null){
+  const root=rootOverride||await shadowDesktopRootHandle(false);
   if(!root)throw new Error('LifeOS folder is not connected on this browser. Open Library and click Connect LifeOS folder.');
   const parts=String(relativePath||'').replace(/\\/g,'/').split('/').filter(Boolean);
   if(!parts.length)throw new Error('The requested Shadowing path is empty.');
@@ -29618,10 +29704,18 @@ function ensureShadowTabDelegation(){
   if(shadowTabDelegationBound)return;
   shadowTabDelegationBound=true;
   document.addEventListener('click',function(ev){
+    const connect=ev.target&&ev.target.closest&&ev.target.closest('[data-shadow-connect-root]');
+    if(connect){
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      if(shadowIsNativePlatform())loadConnectedShadowingLibrary(false);
+      else shadowConnectDesktopFolderAndLoad();
+      return;
+    }
     const btn=ev.target&&ev.target.closest&&ev.target.closest('[data-shadow-view]');
     if(!btn)return;
     ev.preventDefault();
-    ev.stopPropagation();
+    ev.stopImmediatePropagation();
     shadowSetView(btn.getAttribute('data-shadow-view')||'queue');
   },true);
 }
@@ -29634,9 +29728,9 @@ function shadowLibraryStatusHtml(){
   if(count)return `<div class="shadow-library-status success"><strong>Library ready:</strong> ${count} dialogs loaded from the connected LifeOS folder.</div>`;
   const msg=shadowLibraryState.message||'No dialogs loaded yet. LifeOS will try Shadowing/manifest.json automatically.';
   const cls=shadowLibraryState.status==='error'?'error':shadowLibraryState.status==='loading'?'loading':'';
-  return `<div class="shadow-library-status ${cls}"><strong>${shadowLibraryState.status==='error'?'Library load failed':shadowLibraryState.status==='loading'?'Loading connected library':'Library not loaded'}:</strong> ${shadowEsc(msg)} <button type="button" class="shadow-secondary-btn" onclick="shadowIsNativePlatform()?loadConnectedShadowingLibrary(false):shadowConnectDesktopFolderAndLoad()">Retry</button></div>`;
+  return `<div class="shadow-library-status ${cls}"><strong>${shadowLibraryState.status==='error'?'Library load failed':shadowLibraryState.status==='loading'?'Loading connected library':'Library not loaded'}:</strong> ${shadowEsc(msg)} <button type="button" class="shadow-secondary-btn" data-shadow-connect-root>Retry</button></div>`;
 }
-function renderShadowingLibrary(){return `<div class="shadow-wrap">${shadowViewTabs()}${shadowLibraryStatusHtml()}<div class="shadow-toolbar"><label>Search<input id="shadowSearch" type="search" placeholder="Transcript, source, speaker or tag" oninput="refreshShadowingLibrary()"></label><label>Source<select id="shadowSource" onchange="refreshShadowingLibrary()"><option value="">All sources</option></select></label><label>Speaker<select id="shadowSpeaker" onchange="refreshShadowingLibrary()"><option value="">All speakers</option></select></label><label>Difficulty<select id="shadowDifficulty" onchange="refreshShadowingLibrary()"><option value="">All difficulty</option><option>easy</option><option>medium</option><option>hard</option></select></label><label>Mastery<select id="shadowMastery" onchange="refreshShadowingLibrary()"><option value="">All mastery</option><option>new</option><option>practicing</option><option>familiar</option><option>mastered</option></select></label><button class="shadow-import-btn" onclick="shadowIsNativePlatform()?loadConnectedShadowingLibrary(false):shadowConnectDesktopFolderAndLoad()">${shadowLibraryButtonLabel()}</button><button class="shadow-secondary-btn" onclick="document.getElementById('shadowImportFiles').click()">Import local files</button><input id="shadowImportFiles" class="shadow-hidden-input" type="file" multiple accept=".json,.mp3,.srt,audio/mpeg,application/json" onchange="importShadowingPackage(this.files)"></div><div class="shadow-import-note"><strong>Shared LifeOS folder:</strong> On desktop Edge/Chrome, connect <code>My Drive/LifeOS</code> once; the folder handle is retained in IndexedDB. On Android, LifeOS uses the native connected folder. Both platforms read <code>Shadowing/manifest.json</code> and its MP3/SRT files directly. Recordings save under <code>shadowing_recordings</code>. Speaker remains optional.</div><div id="shadowSummary" class="shadow-summary"></div><div id="shadowList" class="shadow-list"><div class="shadow-empty">Loading library…</div></div></div>`}
+function renderShadowingLibrary(){return `<div class="shadow-wrap">${shadowViewTabs()}${shadowLibraryStatusHtml()}<div class="shadow-toolbar"><label>Search<input id="shadowSearch" type="search" placeholder="Transcript, source, speaker or tag" oninput="refreshShadowingLibrary()"></label><label>Source<select id="shadowSource" onchange="refreshShadowingLibrary()"><option value="">All sources</option></select></label><label>Speaker<select id="shadowSpeaker" onchange="refreshShadowingLibrary()"><option value="">All speakers</option></select></label><label>Difficulty<select id="shadowDifficulty" onchange="refreshShadowingLibrary()"><option value="">All difficulty</option><option>easy</option><option>medium</option><option>hard</option></select></label><label>Mastery<select id="shadowMastery" onchange="refreshShadowingLibrary()"><option value="">All mastery</option><option>new</option><option>practicing</option><option>familiar</option><option>mastered</option></select></label><button id="shadowConnectLifeOSFolderBtn" type="button" class="shadow-import-btn" data-shadow-connect-root>${shadowLibraryButtonLabel()}</button><button class="shadow-secondary-btn" onclick="document.getElementById('shadowImportFiles').click()">Import local files</button><input id="shadowImportFiles" class="shadow-hidden-input" type="file" multiple accept=".json,.mp3,.srt,audio/mpeg,application/json" onchange="importShadowingPackage(this.files)"></div><div class="shadow-import-note"><strong>Shared LifeOS folder:</strong> On desktop Edge/Chrome, connect <code>My Drive/LifeOS</code> once; the folder handle is retained in IndexedDB. On Android, LifeOS uses the native connected folder. Both platforms read <code>Shadowing/manifest.json</code> and its MP3/SRT files directly. Recordings save under <code>shadowing_recordings</code>. Speaker remains optional.</div><div id="shadowSummary" class="shadow-summary"></div><div id="shadowList" class="shadow-list"><div class="shadow-empty">Loading library…</div></div></div>`}
 function refreshShadowingLibrary(){const dialogs=shadowDialogs(),progress=new Map(shadowProgress().map(p=>[p.dialogId,p]));shadowPopulateSelect('shadowSource',[...new Set(dialogs.map(d=>d.sourceRef).filter(Boolean))].sort(),'sources');shadowPopulateSelect('shadowSpeaker',[...new Set(dialogs.map(d=>d.speaker).filter(Boolean))].sort(),'speakers');const q=(document.getElementById('shadowSearch')?.value||'').trim().toLowerCase(),source=document.getElementById('shadowSource')?.value||'',speaker=document.getElementById('shadowSpeaker')?.value||'',difficulty=document.getElementById('shadowDifficulty')?.value||'',mastery=document.getElementById('shadowMastery')?.value||'';const list=dialogs.filter(d=>{const p=progress.get(d.id)||shadowInitialProgress(d.id),hay=[d.id,d.sourceRef,d.speaker,d.transcript,...(d.tags||[])].join(' ').toLowerCase();return(!q||hay.includes(q))&&(!source||d.sourceRef===source)&&(!speaker||d.speaker===speaker)&&(!difficulty||d.difficulty===difficulty)&&(!mastery||p.masteryLevel===mastery)});const summary=document.getElementById('shadowSummary');if(summary)summary.innerHTML=`<span class="shadow-chip">${dialogs.length} dialogs</span><span class="shadow-chip">${list.length} shown</span><span class="shadow-chip">${dialogs.filter(d=>!d.speaker).length} without speaker</span>`;const root=document.getElementById('shadowList');if(!root)return;root.innerHTML=list.length?list.map(d=>{const p=progress.get(d.id)||shadowInitialProgress(d.id);return `<article class="shadow-card"><div><h3>${shadowEsc(d.id)}</h3><div class="shadow-meta"><span>${shadowEsc(d.sourceRef||'Unspecified source')}</span><span>•</span><span>${shadowEsc(d.speaker||'Speaker not set')}</span><span>•</span><span>${shadowEsc(d.difficulty||'medium')}</span><span>•</span><span>${Math.round((Number(d.durationMs)||0)/1000)} sec</span><span>•</span><span>${shadowEsc(p.masteryLevel)}</span></div><div class="shadow-transcript">${shadowEsc(d.transcript)}</div></div><div class="shadow-actions"><button title="Play source" onclick="playShadowSource('${shadowEsc(d.id)}')">▶</button><button title="Practice" onclick="shadowPractice('${shadowEsc(d.id)}')">Practice</button></div></article>`}).join(''):`<div class="shadow-empty">No imported dialogs match these filters.</div>`}
 function shadowDailyQueue(){const dialogs=shadowDialogs(),pMap=new Map(shadowProgress().map(p=>[p.dialogId,p])),now=Date.now(),cfg=shadowSettings();const due=dialogs.filter(d=>{const p=pMap.get(d.id);return p&&p.attemptsCount>0&&new Date(p.nextReviewAt).getTime()<=now}).sort((a,b)=>new Date(pMap.get(a.id).nextReviewAt)-new Date(pMap.get(b.id).nextReviewAt));const fresh=dialogs.filter(d=>(pMap.get(d.id)||shadowInitialProgress(d.id)).attemptsCount===0).slice(0,Math.max(0,Number(cfg.newPerDay)||5));const seen=new Set();return [...due,...fresh].filter(d=>!seen.has(d.id)&&seen.add(d.id))}
 function renderShadowQueue(){const queue=shadowDailyQueue(),cfg=shadowSettings(),pMap=new Map(shadowProgress().map(p=>[p.dialogId,p]));return `<div class="shadow-wrap">${shadowViewTabs()}${shadowLibraryStatusHtml()}<div class="shadow-queue-card"><div class="shadow-queue-head"><div><h2>Daily shadowing queue</h2><div class="shadow-meta">Due reviews first, then ${cfg.newPerDay} new dialogs. This is not a practice cap.</div></div><label class="shadow-setting-label">New dialogs/day<input type="number" min="0" max="30" value="${cfg.newPerDay}" onchange="updateShadowNewPerDay(this.value)"></label></div><div class="shadow-queue-list">${queue.length?queue.map((d,i)=>{const p=pMap.get(d.id)||shadowInitialProgress(d.id);return `<div class="shadow-queue-row"><div><strong>${i+1}. ${shadowEsc(d.transcript)}</strong><span>${shadowEsc(d.sourceRef)} · ${shadowEsc(d.speaker||'Speaker optional')} · ${p.attemptsCount?'Review':'New'} · ${shadowEsc(p.masteryLevel)}</span></div><button class="shadow-primary-btn" onclick="shadowPractice('${shadowEsc(d.id)}')">Practice</button></div>`}).join(''):'<div class="shadow-empty">Queue clear. Practice any dialog from Library.</div>'}</div></div></div>`}
@@ -29655,9 +29749,30 @@ function shadowStopRecording(silent){if(shadowUi.recorder&&shadowUi.recorder.sta
 function shadowSetRating(n){shadowUi.rating=n;document.querySelectorAll('.shadow-rating button').forEach((b,i)=>b.classList.toggle('active',i+1===n))}
 async function shadowPlayOriginalThenAttempt(){const a=document.getElementById('shadowSourcePlayer'),b=document.getElementById('shadowAttemptPlayer');if(!a||!a.src)return toast('Original clip is not loaded');a.loop=false;a.currentTime=0;try{await a.play();a.onended=async()=>{if(b&&b.src){b.currentTime=0;try{await b.play()}catch(_){}};a.onended=null}}catch(e){toast('Playback was blocked. Tap play once, then retry.')}}
 function shadowBlobToBase64(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||'').split(',').pop()||'');r.onerror=()=>reject(r.error);r.readAsDataURL(blob)})}
-async function shadowMirrorAttemptNative(dialogId,attemptId,blob){try{if(typeof nativeStorageCall!=='function')return {status:'device-local',path:`indexeddb://attempt:${attemptId}`};const base64=await shadowBlobToBase64(blob),ext=(blob.type||'').includes('mp4')?'m4a':'webm',relativePath=`shadowing_recordings/${dialogId}/${attemptId}.${ext}`;await nativeStorageCall('writeBase64File',{relativePath,mimeType:blob.type||'audio/webm',base64});return {status:'master-folder',path:relativePath}}catch(e){console.warn('[Shadowing] Native recording mirror failed',e);return {status:'device-local',path:`indexeddb://attempt:${attemptId}`}}}
-async function shadowSaveAttempt(){if(!shadowUi.dialogId)return;if(!shadowUi.attemptBlob)return toast('Record an attempt first');if(!shadowUi.rating)return toast('Select a self-rating from 1 to 5');const note=document.getElementById('shadowAttemptNote')?.value.trim()||'',id=`attempt_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,timestamp=new Date().toISOString();await shadowPutMedia(`attempt:${id}`,shadowUi.attemptBlob);const mirror=await shadowMirrorAttemptNative(shadowUi.dialogId,id,shadowUi.attemptBlob);const attempts=shadowAttempts();attempts.push({id,dialogId:shadowUi.dialogId,timestamp,userAudioPath:mirror.path,selfRating:shadowUi.rating,notes:note,storageStatus:mirror.status});saveShadowAttempts(attempts);shadowRecomputeAll(true);shadowUi.rating=0;shadowUi.attemptBlob=null;if(shadowUi.attemptUrl){URL.revokeObjectURL(shadowUi.attemptUrl);shadowUi.attemptUrl=''}toast('Shadowing attempt saved');render()}
-async function loadConnectedShadowingLibrary(silent=false){
+async function shadowMirrorAttemptStorage(dialogId,attemptId,blob){
+  const ext=(blob.type||'').includes('mp4')?'m4a':'webm',relativePath=`shadowing_recordings/${dialogId}/${attemptId}.${ext}`;
+  try{
+    if(shadowIsNativePlatform()){
+      if(typeof nativeStorageCall!=='function')throw new Error('Android storage bridge unavailable');
+      const base64=await shadowBlobToBase64(blob);
+      await nativeStorageCall('writeBase64File',{relativePath,mimeType:blob.type||'audio/webm',base64});
+      return {status:'master-folder',path:relativePath};
+    }
+    const root=await shadowDesktopRootHandle(false);
+    if(!root)return {status:'device-local',path:`indexeddb://attempt:${attemptId}`};
+    let dir=await root.getDirectoryHandle('shadowing_recordings',{create:true});
+    dir=await dir.getDirectoryHandle(String(dialogId),{create:true});
+    const fileHandle=await dir.getFileHandle(`${attemptId}.${ext}`,{create:true}),writable=await fileHandle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    return {status:'master-folder',path:relativePath};
+  }catch(e){
+    console.warn('[Shadowing] Recording mirror failed',e);
+    return {status:'device-local',path:`indexeddb://attempt:${attemptId}`};
+  }
+}
+async function shadowSaveAttempt(){if(!shadowUi.dialogId)return;if(!shadowUi.attemptBlob)return toast('Record an attempt first');if(!shadowUi.rating)return toast('Select a self-rating from 1 to 5');const note=document.getElementById('shadowAttemptNote')?.value.trim()||'',id=`attempt_${Date.now()}_${Math.random().toString(36).slice(2,8)}`,timestamp=new Date().toISOString();await shadowPutMedia(`attempt:${id}`,shadowUi.attemptBlob);const mirror=await shadowMirrorAttemptStorage(shadowUi.dialogId,id,shadowUi.attemptBlob);const attempts=shadowAttempts();attempts.push({id,dialogId:shadowUi.dialogId,timestamp,userAudioPath:mirror.path,selfRating:shadowUi.rating,notes:note,storageStatus:mirror.status});saveShadowAttempts(attempts);shadowRecomputeAll(true);shadowUi.rating=0;shadowUi.attemptBlob=null;if(shadowUi.attemptUrl){URL.revokeObjectURL(shadowUi.attemptUrl);shadowUi.attemptUrl=''}toast('Shadowing attempt saved');render()}
+async function loadConnectedShadowingLibrary(silent=false,rootOverride=null){
   if(shadowLibraryState.status==='loading')return false;
   shadowLibraryState={status:'loading',message:'Reading Shadowing/manifest.json from the connected LifeOS folder…',lastAttemptAt:Date.now()};
   if(!silent)render();
@@ -29671,12 +29786,12 @@ async function loadConnectedShadowingLibrary(silent=false){
       if(!result||!result.found)throw new Error('Shadowing/manifest.json was not found directly under the connected LifeOS/Shadowing folder.');
       text=result.text||new TextDecoder().decode(await shadowBase64ToBlob(result.base64,result.mimeType).arrayBuffer());
     }else{
-      let root=await shadowDesktopRootHandle(false);
+      let root=rootOverride||await shadowDesktopRootHandle(false);
       if(!root){
         if(silent)throw new Error('Desktop folder permission is not connected. Open Library and click Connect LifeOS folder.');
         throw new Error('No LifeOS folder was selected.');
       }
-      const manifestFile=await shadowReadDesktopFolderBlob('Shadowing/manifest.json',false);
+      const manifestFile=await shadowReadDesktopFolderBlob('Shadowing/manifest.json',root);
       text=await manifestFile.text();
     }
     const manifest=JSON.parse(text);
@@ -30529,6 +30644,11 @@ try{const guide=window.USER_GUIDE_SECTIONS||USER_GUIDE_SECTIONS;if(Array.isArray
 
 <script id="v2-14-49-shadowing-picker-activation-release">
 try{const list=window.CHANGELOG_ENTRIES||CHANGELOG_ENTRIES;if(Array.isArray(list)&&!list.some(e=>e.version==='v2.14.49'))list.unshift({version:'v2.14.49',date:'2026-07-16',title:'Shadowing desktop folder-picker activation fix',reason:'The folder picker was invoked only after asynchronous IndexedDB and permission checks, which could consume the browser user-activation window and make the button appear unresponsive.',strength:'Connect LifeOS folder now invokes showDirectoryPicker as the first awaited action from the click, then stores the selected LifeOS handle and immediately loads Shadowing/manifest.json.',flaw:'The browser will still require a new connection if site data or filesystem permission is cleared.'});}catch(_){}
+</script>
+
+<script id="v2-14-50-shadowing-root-master-sync-fix">
+try{const list=window.CHANGELOG_ENTRIES||CHANGELOG_ENTRIES;if(Array.isArray(list)&&!list.some(e=>e.version==='v2.14.50'))list.unshift({version:'v2.14.50',date:'2026-07-16',title:'One LifeOS folder for Shadowing and master sync',reason:'The Shadowing connector depended on private master-sync helper functions that were scoped inside another script, so its selected directory handle was never retained. The button could also lose to older backup-folder handlers, and Shadowing attempts were excluded from master sync.',strength:'Connect LifeOS folder now has a capture-phase canonical handler, opens the directory picker directly, stores the handle in Shadowing IndexedDB, binds the same folder and exact LifeOS-Master-Sync.json to master sync, loads Shadowing/manifest.json from the selected root, and syncs append-only Shadowing attempts and settings across devices.',flaw:'Browser or Android filesystem permission can still be revoked externally; reconnect the same LifeOS folder if the app reports permission loss.'});}catch(_){}
+try{const guide=window.USER_GUIDE_SECTIONS||USER_GUIDE_SECTIONS;if(Array.isArray(guide)&&!guide.some(x=>/One shared LifeOS root/.test(String(x.title||''))))guide.unshift({title:'One shared LifeOS root',body:'On GitHub Pages, open Communication → Shadowing → Library and click Connect LifeOS folder. Select My Drive/LifeOS itself. That single action binds the folder, validates and binds LifeOS-Master-Sync.json, and loads Shadowing/manifest.json. Task changes and Shadowing attempts then write to the same master file used by Android. On Android, connect the same exact master file and LifeOS folder. Source MP3/SRT files stay under Shadowing; recordings stay under shadowing_recordings and are not embedded in the master JSON.'});}catch(_){}
 </script>
 </body>
 </html>
