@@ -1,0 +1,20 @@
+# Personal LifeOS data — never commit
+LifeOS-Master-Sync.json
+*Master-Sync*.json
+*.backup.json
+Shadowing/
+shadowing_recordings/
+*.mp3
+*.srt
+*.webm
+*.m4a
+*.wav
+client_secret*.json
+token*.json
+.env
+.env.*
+
+# Local tooling
+.vscode/
+.idea/
+node_modules/
