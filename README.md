@@ -1,4 +1,4 @@
-# LifeOS v2.14.48 — GitHub Pages
+# LifeOS v2.14.49 — GitHub Pages
 
 Public application code, private user data. The repository must never contain the LifeOS master JSON, Shadowing source media, recordings, OAuth credentials, or exported backups.
 

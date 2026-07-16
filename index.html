@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>LifeOS v2.14.48</title>
+<title>LifeOS v2.14.49</title>
 <meta name="theme-color" content="#221c14" />
 <meta name="application-name" content="LifeOS" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -29563,13 +29563,24 @@ async function shadowDesktopRootHandle(allowPicker=false){
 async function shadowConnectDesktopFolderAndLoad(){
   if(shadowIsNativePlatform())return loadConnectedShadowingLibrary(false);
   try{
-    const root=await shadowDesktopRootHandle(true);
+    if(typeof window.showDirectoryPicker!=='function')throw new Error('Direct folder access requires Microsoft Edge or Google Chrome on desktop.');
+    // The picker must be the first awaited operation after the user's click.
+    // IndexedDB reads before this point can consume the transient user activation required by Edge/Chrome.
+    const root=await window.showDirectoryPicker({mode:'readwrite',id:'lifeos-shadowing-root'});
     if(!root)return false;
+    if(typeof handlePermission==='function'&&!(await handlePermission(root,true)))throw new Error('Read and write access to the selected LifeOS folder was not granted.');
+    if(typeof storeHandle==='function')await storeHandle(root,SHADOW_DESKTOP_ROOT_HANDLE_KEY);
+    try{if(typeof setFolderStatus==='function')setFolderStatus({supported:true,ready:true,folderName:root.name||'LifeOS',platform:'web',checking:false,needsPermission:false})}catch(_){}
     shadowLibraryState={status:'loading',message:'Reading Shadowing/manifest.json from '+(root.name||'LifeOS')+'…',lastAttemptAt:Date.now()};
     render();
     return await loadConnectedShadowingLibrary(false);
   }catch(error){
-    shadowLibraryState={status:'error',message:String(error&&error.message||error),lastAttemptAt:Date.now()};
+    if(error&&error.name==='AbortError'){
+      shadowLibraryState={status:'idle',message:'Folder selection cancelled. No data was changed.',lastAttemptAt:Date.now()};
+    }else{
+      console.error('[Shadowing] desktop folder connection failed',error);
+      shadowLibraryState={status:'error',message:String(error&&error.message||error),lastAttemptAt:Date.now()};
+    }
     render();
     return false;
   }
@@ -30507,13 +30518,17 @@ try{const guide=window.USER_GUIDE_SECTIONS||USER_GUIDE_SECTIONS;if(Array.isArray
 .github-pages-origin-note{font-size:11px;color:var(--text-3)}
 </style>
 <script id="v2-14-47-github-pages-release-metadata">
-try{const list=window.CHANGELOG_ENTRIES||CHANGELOG_ENTRIES;if(Array.isArray(list)&&!list.some(e=>e.version==='v2.14.48'))list.unshift({version:'v2.14.48',date:'2026-07-16',title:'Permanent GitHub Pages desktop origin',reason:'Opening versioned HTML files through file:// created unstable browser storage and filesystem permissions.',strength:'Desktop/PWA LifeOS now runs from one permanent HTTPS GitHub Pages address, retains IndexedDB and the LifeOS directory handle under a stable origin, avoids startup errors before folder connection, and uses the same approved index.html for the bundled Android APK.',flaw:'The GitHub Pages application code is publicly reachable; personal data, backups, Shadowing media and recordings remain excluded and local to Drive/device.'});}catch(_){}
+try{const list=window.CHANGELOG_ENTRIES||CHANGELOG_ENTRIES;if(Array.isArray(list)&&!list.some(e=>e.version==='v2.14.49'))list.unshift({version:'v2.14.49',date:'2026-07-16',title:'Permanent GitHub Pages desktop origin',reason:'Opening versioned HTML files through file:// created unstable browser storage and filesystem permissions.',strength:'Desktop/PWA LifeOS now runs from one permanent HTTPS GitHub Pages address, retains IndexedDB and the LifeOS directory handle under a stable origin, avoids startup errors before folder connection, and uses the same approved index.html for the bundled Android APK.',flaw:'The GitHub Pages application code is publicly reachable; personal data, backups, Shadowing media and recordings remain excluded and local to Drive/device.'});}catch(_){}
 try{const guide=window.USER_GUIDE_SECTIONS||USER_GUIDE_SECTIONS;if(Array.isArray(guide)&&!guide.some(x=>/GitHub Pages desktop installation/.test(String(x.title||''))))guide.unshift({title:'GitHub Pages desktop installation',body:'Open LifeOS only from its permanent HTTPS GitHub Pages address. In Communication → Shadowing → Library, click Connect LifeOS folder and select My Drive/LifeOS. The browser retains that folder handle for this stable origin and reads Shadowing/manifest.json plus source MP3/SRT files directly. Never upload LifeOS-Master-Sync.json, Shadowing media or recordings to GitHub. Android continues using the locally bundled APK and native folder bridge.'});}catch(_){}
 </script>
 
 <script id="v2-14-48-shadowing-direct-folder-release">
-try{const list=window.CHANGELOG_ENTRIES||CHANGELOG_ENTRIES;if(Array.isArray(list)&&!list.some(e=>e.version==='v2.14.48'))list.unshift({version:'v2.14.48',date:'2026-07-16',title:'Shadowing direct desktop folder connection',reason:'The Shadowing library button incorrectly reused the backup-folder binding and could open Backup & restore instead of the directory picker.',strength:'Connect LifeOS folder now launches the Edge/Chrome directory picker directly, stores a dedicated Shadowing root handle in IndexedDB, loads Shadowing/manifest.json immediately, and keeps Android native-folder behavior unchanged.',flaw:'Browser security may still request permission again after browser data is cleared or permission is revoked.'});}catch(_){}
+try{const list=window.CHANGELOG_ENTRIES||CHANGELOG_ENTRIES;if(Array.isArray(list)&&!list.some(e=>e.version==='v2.14.49'))list.unshift({version:'v2.14.49',date:'2026-07-16',title:'Shadowing direct desktop folder connection',reason:'The Shadowing library button incorrectly reused the backup-folder binding and could open Backup & restore instead of the directory picker.',strength:'Connect LifeOS folder now launches the Edge/Chrome directory picker directly, stores a dedicated Shadowing root handle in IndexedDB, loads Shadowing/manifest.json immediately, and keeps Android native-folder behavior unchanged.',flaw:'Browser security may still request permission again after browser data is cleared or permission is revoked.'});}catch(_){}
 try{const guide=window.USER_GUIDE_SECTIONS||USER_GUIDE_SECTIONS;if(Array.isArray(guide)){const sec=guide.find(s=>/Shadowing practice/.test(String(s.title||'')));if(sec)sec.body='On desktop GitHub Pages, open Communication → Shadowing → Library and click Connect LifeOS folder. Select My Drive/LifeOS itself. LifeOS stores a dedicated directory handle, reads Shadowing/manifest.json plus MP3/SRT files directly, and reloads the queue immediately. On Android, the native connected LifeOS folder remains in use. Speaker names are optional and recordings remain under shadowing_recordings.';}}catch(_){}
+</script>
+
+<script id="v2-14-49-shadowing-picker-activation-release">
+try{const list=window.CHANGELOG_ENTRIES||CHANGELOG_ENTRIES;if(Array.isArray(list)&&!list.some(e=>e.version==='v2.14.49'))list.unshift({version:'v2.14.49',date:'2026-07-16',title:'Shadowing desktop folder-picker activation fix',reason:'The folder picker was invoked only after asynchronous IndexedDB and permission checks, which could consume the browser user-activation window and make the button appear unresponsive.',strength:'Connect LifeOS folder now invokes showDirectoryPicker as the first awaited action from the click, then stores the selected LifeOS handle and immediately loads Shadowing/manifest.json.',flaw:'The browser will still require a new connection if site data or filesystem permission is cleared.'});}catch(_){}
 </script>
 </body>
 </html>
