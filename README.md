@@ -1,16 +1,16 @@
-# LifeOS v2.14.54 — GitHub Pages
+# LifeOS v2.14.56 — GitHub Pages
 
-Permanent desktop/PWA build for `https://ealihasnain.github.io/lifeos-app/`.
+Permanent desktop/PWA deployment for LifeOS.
 
-## Release scope
+This release rebuilds Professional Database as a single résumé canvas with named career variants, single/two-column layouts, per-variant section and role ordering, selected achievements, contextual search, inline editing and export. Existing career records and keys remain unchanged.
 
-- Replaces separate Shadowing Daily Queue, Library and Progress subtabs with one unified practice workspace.
-- Uses one compact row for Practiced, Familiar, Master and Day Streak.
-- Uses one filter row for text, source, difficulty, mastery, Daily Queue and shared-library refresh.
-- Keeps editable subtitles visible and stores user corrections separately so manifest reloads do not overwrite them.
-- Uses four-row dialog cards; only the subtitle and original player are visible until the current dialog is opened.
-- Supports original and recording playback, record/pause/resume/stop, looping, Original → Mine, cumulative confidence stars and Save.
-- Preserves the global Escape repair, exact master-file sync, Android native storage and all existing data keys.
-- No personal JSON, audio, subtitles or recordings belong in this repository.
+Personal files must never be committed. The repository excludes the master sync JSON, Shadowing media, recordings, backups and OAuth credentials.
 
-Run `VALIDATE-GITHUB-PAGES-PACKAGE.cmd`, then `PUBLISH-LIFEOS-GITHUB-PAGES.cmd`.
+Publish from Windows CMD:
+
+```cmd
+call VALIDATE-GITHUB-PAGES-PACKAGE.cmd
+call PUBLISH-LIFEOS-GITHUB-PAGES.cmd
+```
+
+After deployment: https://ealihasnain.github.io/lifeos-app/?v=2.14.56#professional-db
