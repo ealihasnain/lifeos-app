@@ -1,13 +1,13 @@
 const fs = require('fs');
 const path = process.argv[2];
 if (!path || !fs.existsSync(path)) {
-  console.error('Usage: node validate-v2.14.56-professional-resume.cjs <html>');
+  console.error('Usage: node validate-v2.14.57-professional-resume.cjs <html>');
   process.exit(1);
 }
 const html = fs.readFileSync(path, 'utf8');
 const failures = [];
 const requireText = (needle, label) => { if (!html.includes(needle)) failures.push(`Missing ${label}: ${needle}`); };
-requireText('LifeOS v2.14.56', 'version');
+requireText('LifeOS v2.14.57', 'version');
 requireText("K.careerResumeConfig='lifeos_career_resume_config_v1'", 'resume settings key');
 requireText("id:'careerResumeConfig'", 'storage manifest registration');
 requireText("['resume_master','Master Resume','Master']", 'Master Resume variant');
@@ -24,7 +24,7 @@ requireText("title=\"Export\"", 'export drawer action');
 requireText('resumeTextExport', 'resume text export');
 requireText('resumeSearchDataset', 'cross-database search');
 requireText("title:'Professional Database resume canvas'", 'User Guide update');
-requireText("version:'v2.14.56'", 'Change Log entry');
+requireText("version:'v2.14.57'", 'Change Log entry');
 requireText('openCareerOpportunityModal', 'canonical opportunity editor');
 if (html.includes('openOpportunityModal')) failures.push('Obsolete openOpportunityModal reference remains.');
 

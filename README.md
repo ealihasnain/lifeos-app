@@ -1,4 +1,4 @@
-# LifeOS v2.14.56 — GitHub Pages
+# LifeOS v2.14.57 — GitHub Pages
 
 Permanent desktop/PWA deployment for LifeOS.
 
@@ -13,4 +13,4 @@ call VALIDATE-GITHUB-PAGES-PACKAGE.cmd
 call PUBLISH-LIFEOS-GITHUB-PAGES.cmd
 ```
 
-After deployment: https://ealihasnain.github.io/lifeos-app/?v=2.14.56#professional-db
+After deployment: https://ealihasnain.github.io/lifeos-app/?v=2.14.57#english-lab
