@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 echo ============================================================
-echo LifeOS v2.14.57 - Publish GitHub Pages
+echo LifeOS v2.14.60 - Publish GitHub Pages
 echo ============================================================
 where git >nul 2>nul || (echo ERROR: Git is not installed or not on PATH.& exit /b 1)
 call VALIDATE-GITHUB-PAGES-PACKAGE.cmd || exit /b 1
@@ -19,12 +19,12 @@ git add . || exit /b 1
 git status --short
 git diff --cached --quiet
 if errorlevel 1 (
-  git commit -m "Deploy LifeOS v2.14.57" || exit /b 1
+  git commit -m "Deploy LifeOS v2.14.60" || exit /b 1
 ) else (
   echo INFO: No new commit was required.
 )
 git push -u origin main || exit /b 1
 echo.
 echo Published. After GitHub Pages deploys, open:
-echo https://ealihasnain.github.io/lifeos-app/?v=2.14.57#english-lab
+echo https://ealihasnain.github.io/lifeos-app/?v=2.14.60#english-lab
 endlocal
