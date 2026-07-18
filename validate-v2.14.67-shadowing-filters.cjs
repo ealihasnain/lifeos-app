@@ -4,7 +4,7 @@ if(!file) throw new Error('HTML path required');
 const s=fs.readFileSync(file,'utf8');
 function pass(label,cond){if(!cond)throw new Error('FAIL: '+label);console.log('PASS:',label)}
 function count(re){return (s.match(re)||[]).length}
-pass('v2.14.60 title and app version',/LifeOS v2\.14\.60/.test(s)&&/const APP_VERSION='2\.14\.60'/.test(s));
+pass('v2.14.67 title and app version',/LifeOS v2\.14\.67/.test(s)&&/const APP_VERSION='2\.14\.67'/.test(s));
 pass('one canonical Communication renderer',count(/function\s+renderCommunication\s*\(/g)===1);
 pass('one canonical Shadowing renderer',count(/function\s+renderShadowing\s*\(/g)===1);
 pass('filter state stored in synchronized settings',/function shadowFilterState\(\)/.test(s)&&/settings\.filters=Object\.assign/.test(s)&&/saveShadowSettings\(settings\)/.test(s));
@@ -18,4 +18,4 @@ pass('mobile two-row filter layout retained',/grid-template-areas:"search search
 pass('Communication active palette is app-aligned',/\.comm-subtab\.active\{background:linear-gradient\(135deg,#276445,#3a7a52\)/.test(s)&&!/\.comm-subtab\.active\{background:linear-gradient\(135deg,#255d95,#3476b9\)/.test(s));
 pass('Guide and changelog updated',/Shadowing filters, sticky workspace and Communication visual alignment/.test(s)&&/Shadowing remembers Text, Source, Difficulty, Mastery and Daily Queue filters/.test(s));
 pass('Escape stability repair retained',/if\(!wasActive\)return false/.test(s));
-console.log('LifeOS v2.14.60 Shadowing filter/sticky regression validation passed.');
+console.log('LifeOS v2.14.67 Shadowing filter/sticky regression validation passed.');
