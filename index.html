@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>LifeOS v2.14.83</title>
+<title>LifeOS v2.14.84</title>
 <meta name="theme-color" content="#221c14" />
 <meta name="application-name" content="LifeOS" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -8746,7 +8746,7 @@ const DEFAULT_TASKS=[
 ];
 const TEST_PACK_VERSION='v296_ideal_day_schedule';
 const $=s=>document.querySelector(s); const $$=s=>Array.from(document.querySelectorAll(s));
-const APP_VERSION='2.14.83';
+const APP_VERSION='2.14.84';
 const BACKUP_SCHEMA_VERSION=1;
 const K={tasks:'lifeos_v24_tasks',logs:'lifeos_v24_logs',tags:'lifeos_v24_tags',tagProgressOrder:'lifeos_v24_tag_progress_order',foods:'lifeos_v24_foods',units:'lifeos_v24_units',settings:'lifeos_v24_settings',dayCategories:'lifeos_v24_day_categories',rules:'lifeos_v24_life_rules',engPhrases:'lifeos_eng_phrases',engRoleplays:'lifeos_eng_roleplays',engStories:'lifeos_eng_stories',engNetworking:'lifeos_eng_networking',engSelfPresentation:'lifeos_eng_self_presentation',careerEvidence:'lifeos_career_evidence',careerStories:'lifeos_career_stories',careerOpportunities:'lifeos_career_opportunities',careerProfile:'lifeos_career_profile',safetyMeta:'lifeos_safety_meta',preImportSnapshot:'lifeos_safety_preimport_snapshot',learning:'lifeos_learning_logs_v1',masterSyncMeta:'lifeos_master_sync_meta_v1',idealSideSections:'lifeos_ideal_side_sections_v1',uiPreferences:'lifeos_ui_preferences_v1',pinnedTaskFilter:'lifeos_pinned_task_filter_v2',planProjectCollapse:'lifeos_plan_project_collapse_state_v1',journalEntries:'lifeos_journal_entries_v1'};
 const LIFEOS_STORAGE_MANIFEST=[
@@ -12602,7 +12602,7 @@ window.addEventListener('keydown',(e)=>{if(e.key==='Escape')document.body.classL
 <script id="lifeos-pwa-bootstrap">
 (function () {
   'use strict';
-  const LIFEOS_SW_VERSION = '2.14.83';
+  const LIFEOS_SW_VERSION = '2.14.84';
   const RELOAD_KEY = 'lifeos_sw_reload_' + LIFEOS_SW_VERSION;
   let controllerReloading = false;
   if ('serviceWorker' in navigator) {
@@ -31437,6 +31437,36 @@ try{document.title='LifeOS v2.14.73';}catch(_){}
 <script id="v2-14-82-release-metadata">(function(){'use strict';try{const list=window.CHANGELOG_ENTRIES||CHANGELOG_ENTRIES;if(Array.isArray(list)&&!list.some(function(e){return e.version==='v2.14.82'}))list.unshift({version:'v2.14.82',date:'2026-07-19',title:'Mobile Finance tab placement and complete Journal export',reason:'The Finance tab strip still used the desktop top-navigation offset after mobile navigation moved to the bottom, leaving the sticky row too low and exposing content behind it. Journal Read view also lacked a direct way to export or reuse the complete saved record.',changes:['Anchored the mobile Finance tab strip directly below the safety banner while retaining the desktop navigation offset.','Added Print PDF in Journal Read view to print every saved entry in one A4-formatted document.','Added Copy journal to copy every saved journal entry to the clipboard in descending date order.','Retained Professional Database, Finance calculations, journal storage and native alarm/notification integration.'],impact:'Finance starts and sticks at the correct mobile position, while the full journal can be printed or copied without opening entries one by one.'});}catch(_){}try{const guide=window.USER_GUIDE_SECTIONS||window.FULL_GUIDE_SECTIONS;if(Array.isArray(guide)){const journal=guide.find(function(x){return /Journal/i.test(String(x&&x.title||''))});if(journal)journal.body='Journal supports current or past dates, a Key Takeaway, rich-text details, expandable takeaway-led entry cards, correction editing and a seamless zoomable Read view. In Read view, Print PDF prints all saved entries as one A4 document and Copy journal copies every saved entry to the clipboard. Journal records save immediately and are included in master sync.';}}catch(_){}try{document.title='LifeOS v2.14.82'}catch(_){}})();</script>
 
 
-<script id="v2-14-83-release-metadata">(function(){'use strict';try{const list=window.CHANGELOG_ENTRIES||CHANGELOG_ENTRIES;if(Array.isArray(list)&&!list.some(function(e){return e.version==='v2.14.83'}))list.unshift({version:'v2.14.83',date:'2026-07-19',title:'Journal mobile control placement and clean GitHub Pages deployment',reason:'Journal still calculated its mobile sticky position as though the navigation bar were at the top, and the earlier repository ZIP published from a synthetic soft-reset working tree that did not prove an exact clean deployment. A previously controlling service worker could also continue serving an older application shell.',changes:['Moved the Journal mobile control row to the real top edge below any safety banner, arranged its actions as one horizontal scrollable row and measured its live height so the formatting toolbar cannot overlap content.','Replaced the GitHub publisher with a clean-clone deployment that checks out main, removes the previous runtime tree, copies only the approved site folder, stages deletions with git add -A and verifies both raw main and the live Pages version marker.','Versioned the service-worker registration, disabled update caching, activated updates immediately and changed document requests to network-first with a versioned offline fallback.','Retained the v2.14.82 Journal print/copy controls, Professional Database, Finance calculations, storage schemas and Android native alarm/notification integration.'],impact:'Journal controls now sit where the mobile layout actually starts, while GitHub Pages deployment is deterministic and stale application shells are actively replaced.'});}catch(_){}try{const guide=window.USER_GUIDE_SECTIONS||window.FULL_GUIDE_SECTIONS;if(Array.isArray(guide)){const journal=guide.find(function(x){return /Journal/i.test(String(x&&x.title||''))});if(journal)journal.body='Journal supports current or past dates, a Key Takeaway, rich-text details, expandable takeaway-led entry cards, correction editing and a seamless zoomable Read view. On mobile, the Journal title and controls sit at the top below any safety banner; the action row scrolls horizontally and the formatting toolbar stays directly beneath it without covering content. In Read view, Print PDF prints all saved entries as one A4 document and Copy journal copies every saved entry. Journal records save immediately and are included in master sync.';const github=guide.find(function(x){return /GitHub Pages desktop installation/i.test(String(x&&x.title||''))});if(github)github.body='Open LifeOS only from its permanent HTTPS GitHub Pages address. Releases are published from the clean GitHub deployment package: its CMD clones the main branch, replaces the runtime tree with the approved site folder, pushes one normal commit and verifies the raw branch plus live Pages marker. LifeOS registers a versioned service worker and checks for updates without using the browser cache, reducing stale-module deployments. Never upload LifeOS-Master-Sync.json, Shadowing media or recordings to GitHub.';}}catch(_){}try{document.title='LifeOS v2.14.83'}catch(_){}})();</script>
+
+<script id="v2-14-84-release-metadata">(function(){'use strict';
+try{
+ const list=window.CHANGELOG_ENTRIES||CHANGELOG_ENTRIES;
+ if(Array.isArray(list)){
+  if(!list.some(function(e){return e.version==='v2.14.83'}))list.unshift({version:'v2.14.83',date:'2026-07-19',title:'Journal mobile control placement and clean GitHub Pages deployment',reason:'Journal still calculated its mobile sticky position as though the navigation bar were at the top, and the earlier repository ZIP published from a synthetic soft-reset working tree that did not prove an exact clean deployment. A previously controlling service worker could also continue serving an older application shell.',changes:['Moved the Journal mobile control row to the real top edge below any safety banner, arranged its actions as one horizontal scrollable row and measured its live height so the formatting toolbar cannot overlap content.','Replaced the GitHub publisher with a clean-clone deployment that checks out main, removes the previous runtime tree, copies only the approved site folder, stages deletions with git add -A and verifies both raw main and the live Pages version marker.','Versioned the service-worker registration, disabled update caching, activated updates immediately and changed document requests to network-first with a versioned offline fallback.','Retained the v2.14.82 Journal print/copy controls, Professional Database, Finance calculations, storage schemas and Android native alarm/notification integration.'],impact:'Journal controls now sit where the mobile layout actually starts, while GitHub Pages deployment is deterministic and stale application shells are actively replaced.'});
+  if(!list.some(function(e){return e.version==='v2.14.84'}))list.unshift({
+   version:'v2.14.84',
+   date:'2026-07-19',
+   title:'Restore the GitHub Pages Actions deployment pipeline',
+   reason:'The v2.14.83 publisher updated main correctly but deleted .github/workflows/deploy-pages.yml. This repository is deployed by GitHub Actions, so the live Pages site remained on the last successful v2.14.67 deployment artifact even though raw main contained the newer HTML.',
+   changes:[
+    'Restored the proven .github/workflows/deploy-pages.yml pipeline used by the last successful live deployment.',
+    'The publisher now deploys an exact repository tree that includes the Pages workflow, index.html, service worker, manifest, icons and .nojekyll.',
+    'Added validation that rejects any package missing the workflow or its required Pages permissions and official upload/deploy actions.',
+    'The deployment script verifies raw main, the restored workflow and the live v2.14.84 marker, allowing up to ten minutes for the Actions deployment.',
+    'Retained the v2.14.83 Journal mobile placement fix, Journal Print PDF/Copy journal controls, Finance correction, Professional Database, storage schemas and native Android integrations.'
+   ],
+   impact:'A push now triggers the actual GitHub Pages Actions pipeline instead of merely changing main while the public site stays frozen on v2.14.67.'
+  });
+ }
+}catch(_ ){}
+try{
+ const guide=window.USER_GUIDE_SECTIONS||window.FULL_GUIDE_SECTIONS;
+ if(Array.isArray(guide)){
+  const github=guide.find(function(x){return /GitHub Pages desktop installation/i.test(String(x&&x.title||''))});
+  if(github)github.body='Open LifeOS only from its permanent HTTPS GitHub Pages address. GitHub Pages is deployed by the repository workflow at .github/workflows/deploy-pages.yml. Every release package must retain that workflow, push the approved root site to main, and let the workflow upload and deploy the Pages artifact. Updating main without the workflow does not update the public site. Never upload LifeOS-Master-Sync.json, Shadowing media or recordings to GitHub.';
+ }
+}catch(_ ){}
+try{document.title='LifeOS v2.14.84'}catch(_ ){}
+})();</script>
 </body>
 </html>

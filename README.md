@@ -1,8 +1,5 @@
-# LifeOS v2.14.83
+# LifeOS v2.14.84 GitHub Pages site
 
-Production GitHub Pages runtime for `ealihasnain/lifeos-app`.
-
-- `index.html` is the approved LifeOS v2.14.83 application.
-- GitHub Pages deploys from `main` / repository root.
-- Personal master data, Shadowing media and recordings are excluded.
-- The deployment package keeps publish/validation scripts outside this runtime tree.
+The public site is deployed from `main` by `.github/workflows/deploy-pages.yml`.
+Do not remove that workflow. Updating `main` without it leaves GitHub Pages on the last successful deployment artifact.
+Personal master data, Shadowing media and recordings are excluded.

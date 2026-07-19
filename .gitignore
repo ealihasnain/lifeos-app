@@ -1,8 +1,7 @@
 LifeOS-Master-Sync.json
-Shadowing/
 *.mp3
-*.wav
-*.m4a
-*.webm
 *.srt
+*.webm
+*.m4a
+*.wav
 *.json.bak
